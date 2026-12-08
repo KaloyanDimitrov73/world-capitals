@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#050912" />
+    <title>Pin the Capital — World Capitals on a Satellite Map</title>
+    <meta
+      name="description"
+      content="Pin the Capital: a geography quiz with all 195 world capitals on unlabelled satellite imagery. Pin a capital on the map, or name a capital from the air."
+    />
+    <link rel="preconnect" href="https://server.arcgisonline.com" />
+    <link rel="dns-prefetch" href="https://server.arcgisonline.com" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230b1524'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%233ce39b' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%233ce39b'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <!-- Screen-reader announcements (question start, results, time warnings). -->
+    <div id="srStatus" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- GAME -->
+    <div id="game" class="game" hidden>
+      <header class="topbar">
+        <button id="brandBtn" class="brand" type="button" aria-label="Pin the Capital — back to menu">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Pin the Capital</span>
+        </button>
+        <div class="topbar-right">
+          <div class="score-chip">
+            <span class="score-label">Score</span>
+            <strong id="scoreValue">0</strong>
+          </div>
+          <button id="unitBtn" class="pill" type="button" title="Switch to miles">km</button>
+          <button id="menuBtn" class="pill ghost" type="button">Menu</button>
+        </div>
+      </header>
+
+      <div class="stage">
+        <div id="map" class="map" aria-label="Satellite map"></div>
+        <div class="vignette" aria-hidden="true"></div>
+
+        <section class="hud" id="hud" aria-label="Current question">
+          <div class="hud-top">
+            <span class="progress" id="progressLabel">Capital 1 of 10</span>
+            <span class="timer" id="timerLabel" aria-hidden="true">30s</span>
+          </div>
+          <h1 class="city" id="cityName">—</h1>
+          <p class="country" id="countryName">—</p>
+          <p class="note" id="cityNote" hidden></p>
+          <div class="timer-track" aria-hidden="true"><div class="timer-fill" id="timerFill"></div></div>
+          <p class="hint" id="hintText">Click the map where you think this capital is.</p>
+        </section>
+
+        <section class="reveal" id="reveal" tabindex="-1" aria-label="Answer" hidden>
+          <div class="reveal-head">
+            <span class="badge" id="revealBadge" data-tone="ok">—</span>
+            <span class="reveal-points" id="revealPoints">+0</span>
+          </div>
+          <p class="reveal-line" id="revealCity">—</p>
+          <p class="reveal-sub" id="revealDistance">—</p>
+          <p class="reveal-note" id="revealNote" hidden></p>
+          <div class="reveal-actions">
+            <span class="key" aria-hidden="true">Space</span>
+            <button id="nextBtn" class="primary" type="button">Next capital</button>
+          </div>
+        </section>
+
+        <!-- Pin mode controls -->
+        <div class="actionbar" id="actionbar">
+          <button id="lockBtn" class="primary" type="button" disabled>Lock in guess</button>
+          <span class="key-hint" id="lockHint">Click the map to drop a pin</span>
+        </div>
+
+        <!-- Name mode controls -->
+        <section class="answer-panel" id="answerPanel" aria-label="Your answer" hidden>
+          <div class="choices" id="choices" role="group" aria-label="Which capital is this?"></div>
+
+          <form class="typed" id="typedForm" autocomplete="off" hidden>
+            <label class="sr-only" for="answerInput">Capital name</label>
+            <div class="combo">
+              <input
+                id="answerInput"
+                class="answer-input"
+                type="text"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="suggestList"
+                aria-describedby="typedHelp"
+                autocapitalize="words"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="done"
+                placeholder="Type the capital…"
+              />
+              <ul id="suggestList" class="suggest" role="listbox" aria-label="Suggestions" hidden></ul>
+            </div>
+            <button id="submitBtn" class="primary" type="submit" disabled>Answer</button>
+            <p id="typedHelp" class="sr-only">
+              Suggestions appear as you type. Use the arrow keys to pick one, Enter to answer.
+            </p>
+          </form>
+
+          <div class="answer-foot">
+            <button id="zoomBtn" class="pill" type="button">Zoom out</button>
+            <span class="key-hint" id="zoomHint">Each step costs 400 points</span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- MENU -->
+    <section id="menuScreen" class="screen menu-screen">
+      <div class="menu-inner">
+        <p class="eyebrow">World capitals · satellite map</p>
+        <h1 class="menu-title">Pin the Capital</h1>
+        <p class="lede" id="menuLede">
+          Ten capitals, thirty seconds each. Drop a pin on the satellite map and see how close
+          you get — no borders, no labels, just coastlines and your memory.
+        </p>
+
+        <fieldset class="mode-switch" id="modeSwitch">
+          <legend class="sr-only">Game mode</legend>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="pin" checked />
+            <span class="mode-body">
+              <span class="mode-name">Pin it</span>
+              <span class="mode-desc">See the name, find it on the map</span>
+            </span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="mode" value="name" />
+            <span class="mode-body">
+              <span class="mode-name">Name it</span>
+              <span class="mode-desc">See it from above, name the capital</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <div class="levels" id="levels"></div>
+        <p class="foot-note" id="menuFoot">
+          195 capitals of the world · up to 2,000 points for accuracy plus a 1,000 point speed bonus
+        </p>
+        <p class="credit">
+          Imagery © Esri, Maxar, Earthstar Geographics and the GIS User Community
+        </p>
+      </div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="summaryScreen" class="screen summary-screen" tabindex="-1" aria-label="Round summary" hidden>
+      <div class="menu-inner summary-inner">
+        <p class="eyebrow" id="summaryTier">Round complete</p>
+        <h1 class="summary-score" id="summaryScore">0</h1>
+        <p class="lede" id="summaryHeadline">—</p>
+
+        <div class="stats">
+          <div class="stat">
+            <span id="statALabel">Average miss</span>
+            <strong id="statA">—</strong>
+          </div>
+          <div class="stat">
+            <span id="statBLabel">Best pin</span>
+            <strong id="statB">—</strong>
+          </div>
+          <div class="stat">
+            <span>Time</span>
+            <strong id="statTime">—</strong>
+          </div>
+        </div>
+
+        <ul class="results" id="resultsList"></ul>
+
+        <div class="summary-actions">
+          <button id="againBtn" class="primary" type="button">Play again</button>
+          <button id="levelsBtn" class="pill ghost" type="button">Change level</button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
